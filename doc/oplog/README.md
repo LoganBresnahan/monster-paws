@@ -47,6 +47,7 @@ is an ADR; the daily numbers brief is `doc/ops/` (ADR-0010 as amended).
 | [0035](0035-care-grant-sponsor-opens.md) | Deploy `a933820`: C.A.R.E.'s grant, and the Sponsor button opens on its animals — open, and Logan's two donations painted and delivered | run | 2026-11-09 |
 | [0036](0036-art-worker-back-after-wsl-update.md) | The art worker and its tunnel back up, after Windows Update's WSL 3.0.5.0 shut the box's VM down on 2026-11-10 — up at 16:23 UTC, and no painting was waiting | run | 2026-11-11 |
 | [0037](0037-art-worker-heartbeat.md) | The art worker's heartbeat armed, and the worker moved onto `dabbae7`, which pings it (ADR-0010 as amended 2026-11-11) — heartbeat `530311` up, the worker on `~/monsterpaws-art-e05447a` | run | 2026-11-11 |
+| [0038](0038-remove-env-before-0035.md) | Remove `.env.before-0035` from the droplet, only if it matches the live `.env` apart from `IMAGE_TAG` | planned | — |
 
 ## Entry format
 
