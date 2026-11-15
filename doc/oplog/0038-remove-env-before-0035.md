@@ -1,7 +1,7 @@
 # 0038: Remove `.env.before-0035` from the droplet
 
-Status: planned
-Planned: 2026-11-15 · Run: —
+Status: run
+Planned: 2026-11-15 · Run: 2026-11-15 15:21 UTC
 Why: oplog 0035's follow-up. The copy holds every production secret, and the deploy it was kept for has held six days. Rolling back 0035 now means setting `IMAGE_TAG` back to `221b6cdb5c97a8b731011b62807f1f11623f937f`, which 0035 records, so the copy no longer has a job
 Commit deployed: n/a
 
@@ -33,5 +33,12 @@ If it prints `DIFFERS: kept`, nothing is deleted, and the key names it prints go
 Rollback: none. Deleting is forward only, and the live `.env` holds every value the copy did.
 
 ## Run
+**Step 1, 15:21:54 UTC, one SSH session.**
+- Both `.env` and `.env.before-0035` were `-rw-------`.
+- The copy's `IMAGE_TAG` was `221b6cdb5c97a8b731011b62807f1f11623f937f`, and the live one was `a9338201cc5077bc39dd3ad3edf9776fc1ea99f2`.
+- It printed `same apart from IMAGE_TAG`, and the copy was deleted.
+- The listing afterwards: `.env`, `.env.backup`, `.env.before-0001` and `.env.example`.
 
 ## Follow-ups
+- `.env.before-0001` is the launch's copy of `.env`, from oplog 0001's step 3 (2026-10-27, mode 600). No entry has said to delete it. It holds the secrets as they stood before launch, so removing it is Logan's call, in an entry of its own.
+- `.env.backup` stays: it's the live file `scripts/backup-db.sh` reads the vault key from. `.env.example` is the template.
