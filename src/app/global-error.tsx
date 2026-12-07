@@ -20,6 +20,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
         <p className="mt-4 max-w-md text-muted">
           We&apos;ve been told about it. Try again in a moment, or head back to the start.
         </p>
+        {/* A full load, never <Link>: after the root layout crashed, only a fresh document resets the app. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="mt-8 rounded-cuddly border-2 border-paw px-6 py-3 font-bold">
           ← Monster Paws
         </a>

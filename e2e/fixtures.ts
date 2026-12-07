@@ -14,6 +14,7 @@ export const test = base.extend<{ seed: SeedManifest; offsite: Request[] }>({
   seed: async ({}, use) => {
     const raw = process.env.E2E_SEED;
     if (!raw) throw new Error("E2E_SEED is unset — global setup did not run");
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright's fixture callback is named `use`; it is not React's hook
     await use(JSON.parse(raw) as SeedManifest);
   },
   offsite: [
