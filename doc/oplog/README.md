@@ -52,6 +52,7 @@ is an ADR; the daily numbers brief is `doc/ops/` (ADR-0010 as amended).
 | [0040](0040-deploy-faster-animals.md) | Deploy `637a2c0`: `/animals` without counting every animal on every visit, and the home button's "Fetching animals…" (ADR-0015 as amended 2026-12-07) — rolled in 12.3 s with 180 probes and no 5xx, `/animals` 0.23–0.49 s from 6.5–19 s | run | 2026-12-07 |
 | [0041](0041-email-obfuscation-off-and-deploy-next-16-5-1.md) | Cloudflare's Email Address Obfuscation off, and deploy `491373e`: Next.js 16.5.1, the audit fixes, two console warnings (ADR-0015 as amended 2026-12-07, later) — the setting off by Logan in the dashboard after the session's check refused it; #418 gone on both pages that threw it | run | 2026-12-07 |
 | [0042](0042-deploy-zip-index-and-paging-indicator.md) | Deploy `6bc44e0`: the zip radius's index (migration 0019) and cached zip list, and the paging buttons' "Fetching…" (ADR-0015 as amended 2026-12-07, third) — zip pages 0.3–1.1 s from 12–25 s, next pages about 0.3 s | run | 2026-12-07 |
+| [0043](0043-remove-old-images-after-0042.md) | Remove six old image pairs from the droplet, keeping `6bc44e0` and `491373e` | planned | — |
 
 ## Entry format
 
