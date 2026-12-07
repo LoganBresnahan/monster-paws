@@ -137,6 +137,11 @@ export const animals = pgTable(
     index("animals_status_listed_idx").on(t.status, t.listedAt, t.id),
     index("animals_species_idx").on(t.species),
     index("animals_state_idx").on(t.state),
+    // The zip radius's lookup (ADR-0015 as amended 2026-12-07, third). The expression must stay exactly
+    // `scopeParts`' `left(postal_code, 5)`, or the planner can't match it and goes back to walking every
+    // listing by date. On production that walk discarded 42,472 rows to fill one page of 12 Chicago zips,
+    // 3.2 s; with this index, the dev corpus read the 336 rows in those zips and sorted them.
+    index("animals_zip5_idx").on(sql`left(${t.postalCode}, 5)`),
     index("animals_shelter_external_idx").on(t.shelterExternalId),
   ],
 );

@@ -459,6 +459,24 @@ function scopeKey(scope: BrowseScope): string {
   return JSON.stringify([scope.shelter, sorted(scope.zips), sorted(scope.sponsorable ?? null)]);
 }
 
+/**
+ * Every shelter zip a radius is measured to, kept like the grid and for the same reason: it moves only when a
+ * poll lands, and it took 6.5 s on production on every zip visit (ADR-0015 as amended 2026-12-07, third).
+ */
+export const shelterZipsCache = staleWhileRevalidate<string[]>({
+  ttlMs: 5 * 60 * 1000,
+  maxEntries: 1,
+  onRefreshError: (err) => {
+    console.error("[browse] shelter zips refresh failed; serving the last ones");
+    void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(err));
+  },
+});
+
+/** `loadShelterZips` with the default exclusions, through `shelterZipsCache`. */
+export function cachedShelterZips(db: Db): Promise<string[]> {
+  return shelterZipsCache.get("all", () => loadShelterZips(db, new Date()));
+}
+
 /** `loadFacetGrid` with the default exclusions, through `facetGridCache`: what the page's menus are built from. */
 export function cachedFacetGrid(db: Db, scope: BrowseScope = NO_SCOPE): Promise<FacetCell[]> {
   return facetGridCache.get(scopeKey(scope), () => loadFacetGrid(db, new Date(), BROWSE_EXCLUSIONS, scope));

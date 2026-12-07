@@ -422,7 +422,10 @@ Browse (`/animals`) is the same predicate, one page at a time.
        │                                    zipPoint (src/core/geo.ts, Census
        │                                    ZCTA; a PO-Box zip by its sectional
        │                                    center) → zipsWithin(miles) over
-       │                                    loadShelterZips: a BrowseScope that
+       │                                    cachedShelterZips (loadShelterZips,
+       │                                    kept 5 min; animals_zip5_idx serves
+       │                                    the zips, ADR-0015 as amended
+       │                                    2026-12-07, third): a BrowseScope that
        │                                    narrows the grid, the page and the
        │                                    random pick alike. An unplaceable
        │                                    zip limits nothing and says so.

@@ -5,11 +5,11 @@ import {
   STATE_CODE,
   anyVisible,
   cachedFacetGrid,
+  cachedShelterZips,
   defaultSort,
   loadBrowsePage,
   loadCardDisplay,
   loadShelter,
-  loadShelterZips,
   NO_SCOPE,
   parseCursor,
   parseSort,
@@ -28,6 +28,7 @@ import { BrowseFilterForm, BrowseResults, BrowseShell } from "@/ui/browse-filter
 import { agoInWords, formatDate } from "@/ui/dates";
 import { waitingTeaser } from "@/ui/text";
 import { SiteLogo } from "@/ui/site-logo";
+import { PendingLabel } from "@/ui/pending-label";
 
 /**
  * The browse page (ADR-0015 decision 5 as amended). Like the detail page it
@@ -120,7 +121,7 @@ export default async function BrowsePage({
   const zip = zipParam && ZIP_CODE.test(zipParam) ? zipParam : null;
   const miles = parseRadius(one(params.miles));
   const origin = zip ? zipPoint(zip) : null;
-  const zips = origin ? zipsWithin(origin, miles, await loadShelterZips(db, asOf)) : null;
+  const zips = origin ? zipsWithin(origin, miles, await cachedShelterZips(db)) : null;
   // The Sponsor button's own gate: with no config there is no button, so nothing leads and
   // nothing is offered, and a filter that would open empty isn't taken (ADR-0015 as amended 2026-11-04).
   const donateConfig = donateConfigFromEnv();
@@ -234,7 +235,7 @@ export default async function BrowsePage({
                   href={hrefWith(query, { before: page.prevCursor })}
                   className="inline-block rounded-cuddly border-2 border-paw px-6 py-3 font-bold transition-colors hover:bg-paw/10"
                 >
-                  ← Previous {BROWSE_PAGE_SIZE}
+                  <PendingLabel idle={`← Previous ${BROWSE_PAGE_SIZE}`} busy="Fetching…" />
                 </Link>
               ) : (
                 <span />
@@ -245,7 +246,7 @@ export default async function BrowsePage({
                     href={hrefWith(query, { after: page.nextCursor })}
                     className="inline-block rounded-cuddly border-2 border-paw px-6 py-3 font-bold transition-colors hover:bg-paw/10"
                   >
-                    Next {BROWSE_PAGE_SIZE} animals →
+                    <PendingLabel idle={`Next ${BROWSE_PAGE_SIZE} animals →`} busy="Fetching…" />
                   </Link>
                   {teaser && <p className="max-w-xs text-sm text-muted">{teaser}</p>}
                 </div>

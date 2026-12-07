@@ -941,3 +941,29 @@ saw it, because e2e doesn't run behind Cloudflare. Logan: "yeah lets see about f
   filtering is the defence now. Shelters' emails were already public on RescueGroups.
 - Googlebot's renderer filed 687 of the 868 reports. Pages it renders now hydrate, so it sees the page as
   served.
+
+## Amendment (2026-12-07, third): the zip radius reads an index and a cached zip list
+
+With a zip in the filter, `/animals` still took 12–25 s for a first page and 4–12 s for each next page. Logan
+noticed it paging through the list. Measured on production with a 25-mile radius around 60601, which reaches 12
+shelter zips holding 309 animals:
+- `loadShelterZips` took 6.5 s on every zip visit. It lists every shelter zip so the radius can be measured.
+- The page's query took 3.2 s. It walked the newest-first index and discarded 42,472 rows to fill one page.
+- The same walk ran again to probe for a previous page.
+- The zip-scoped grid took 6.2 s on its first visit.
+
+Logan, shown the two fixes: "yes please".
+
+### Decisions
+1. **The shelter zip list is cached like the grid** (`cachedShelterZips`, one key, 5 minutes, refreshed behind
+   the visitor). It moves only when a poll lands.
+2. **`animals_zip5_idx` indexes `left(postal_code, 5)`**, which is exactly the expression `scopeParts` filters
+   on, so the planner reads the animals in the radius's zips and sorts them instead of walking every listing.
+   Migration `0019` analyzes `animals` after building it, because Postgres gathers statistics on an expression
+   only when the table is analyzed.
+3. **The paging buttons say "Fetching…" while their page loads**, with the same `PendingLabel` as the home
+   button. Logan: "the next and previous buttons ... needs somekind of loading indicator as well".
+
+### Consequences (added)
+- A shelter added by a poll can be missing from a radius for up to 5 minutes, just as a menu count can be.
+- Every write to `animals` also updates one more index. The nightly poll's updates are a few thousand rows.
