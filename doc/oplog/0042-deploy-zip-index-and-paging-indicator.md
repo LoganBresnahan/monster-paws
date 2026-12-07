@@ -1,7 +1,7 @@
 # 0042: Deploy `6bc44e0`: the zip radius's index and cached zip list, and the paging buttons' "Fetching…"
 
-Status: planned
-Planned: 2026-12-07 · Run: —
+Status: run
+Planned: 2026-12-07 · Run: 2026-12-07 20:42 – 20:58 UTC
 Why: ADR-0015 as amended 2026-12-07 (third). Logan: "yes please", to both zip fixes and deploying them with the
 paging indicator. On 2026-12-07 a page with a zip took 12–25 s first and 4–12 s after.
 Commit deployed: `6bc44e0` (`6bc44e05fd68c6450f04100e8f9a426ef5e513d6`). Rollback: `491373e`
@@ -21,7 +21,8 @@ Webhooks and donations don't touch it. The art worker on this box keeps running 
       e2e 60/60 (2.5 min)
 - [x] Migration `0019` rehearsed: applied to the dev database, 116,463 animals, with `npm run db:migrate` on
       2026-12-07. The index was there afterwards, and the zip query's plan read it.
-- [ ] CI green on `6bc44e0`, with both images and the source maps published
+- [x] CI green on `6bc44e0`, with both images and the source maps published: run 47914478355, all three jobs
+      success
 - [x] `pass` unlocked
 - [x] Not within an hour of 07:00 or 08:30 UTC, and no roll in progress
 
@@ -109,5 +110,47 @@ Verify: no `fatal`, and no new error report since step 4.
 Rollback: step 4's, on a new report that names this deploy.
 
 ## Run
+**Step 1, 20:42:43 UTC.** `IMAGE_TAG=491373e66064e822fa6bf3008d89ee8eccac967c`, and the checkout was at
+`96a1790`. App and worker had been up 2 hours on `491373e`. 5.5 GB free. Health 200 on `491373e`.
+
+**Step 2, 20:52:48–20:53:24 UTC.** Fast-forwarded to `b47e14a`. Both images were pulled at `6bc44e0`. 20
+migration files. Both containers still ran `491373e`. 4.4 GB free.
+
+**Step 3, 20:53:31–20:54:03 UTC.** `drizzle-kit migrate` ran. The SSH session's stdin went to `docker compose
+run`, which attaches it, rather than to psql, so the read-back printed nothing. It was read again in a session of
+its own, read-only:
+- 20 migrations;
+- `CREATE INDEX animals_zip5_idx ON public.animals USING btree ("left"(postal_code, 5))`;
+- `animals` analyzed at 20:53:51 UTC;
+- the plan reads `Index Scan using animals_zip5_idx`, then a top-N sort, estimating 739 rows where the walk had
+  estimated 8,162.
+
+Health stayed 200 on `491373e` throughout. Next time, use `run -T`, so the step reads back in one session.
+
+**Step 4, 20:54:24–20:54:27 UTC.** `up -d app worker` took 2.5 s. All 180 probes answered `404`, the slowest in
+8.4 s. Health 200 on `6bc44e0`, uptime 82 s.
+
+**Step 5, 20:56:01 UTC.**
+
+    zip=60601&miles=25 p1 8.54s p2 0.36s
+    zip=90210&miles=25 p1 1.13s p2 0.36s
+    zip=10001&miles=50 p1 0.74s p2 0.36s
+    zip=60601&miles=25 p1 0.29s p2 0.26s
+
+These were 12–25 s and 4–12 s before. The first 8.5 s filled the process's empty zip-list cache, which happens
+once per start; the same query a minute later took 0.29 s.
+
+`/`, `/animals`, `/animals/108801` and its sponsor page answered 200 in 0.26–0.39 s. `/animals/127963` and
+another shelter's sponsor page answered 404.
+
+Playwright, holding the next page's request 3 s: the held click on "Next 24 animals →" read `Fetching…` as its
+status. Its box was 202×52 before and during. The page navigated to the `after=` URL. The script then timed out
+waiting for `load`, which this machine never reaches on production pages: `static.cloudflareinsights.com`, where
+Cloudflare's analytics module comes from, doesn't answer from here (curl timed out at 15 s). The site's own
+behaviour isn't involved.
+
+**Step 6, 20:57:37 UTC.** App and worker are up 3 minutes on `6bc44e0`. No `fatal`, `error` or `refresh failed`
+line. No error report in the last 20 minutes.
 
 ## Follow-ups
+- Old images off the droplet, on Logan's word ("yeah do the image cleanup afterwards"): oplog 0043.
