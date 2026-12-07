@@ -915,3 +915,29 @@ measured on the dev box. Logan, shown the cause: "do the two small fixes".
   start.
 - A visitor is misled by a count that's minutes old.
 - The page's own query turns out to be slow in production.
+
+## Amendment (2026-12-07, later): nothing edits the page between us and the visitor
+
+Better Stack held 868 browser reports of React's hydration error #418 in 30 days, 862 of them from animal
+pages. A clean headless Chrome reproduced it on every page whose description holds an email address, in any
+time zone. The cause is Cloudflare's Email Address Obfuscation, which was on by default for the zone. It
+rewrote each email in our HTML into `<a href="/cdn-cgi/l/email-protection" class="__cf_email__">`, and its
+decode script turned that back into a text node beside React's own. React then found text it never rendered.
+Every such page threw away its server render, and every email in a quotation became an anchor. That breaks
+decision 1 of the amendment of 2026-09-04 above, for the 20.5% of descriptions that hold an email. e2e never
+saw it, because e2e doesn't run behind Cloudflare. Logan: "yeah lets see about fixing errors".
+
+### Decisions
+1. **Email Address Obfuscation is off for the zone** (oplog 0041). The token we hold can't create a rule
+   scoped to a path, and the footer would be the only page text it protected.
+2. **No edge feature edits our HTML.** The page React hydrates is the page the server sent. Scripts Cloudflare
+   only adds, such as Web Analytics', stay allowed, because they sit outside React's tree. `doc/infra.md`
+   records this beside the zone's other deliberate settings.
+3. **The deploy smoke reads production's HTML for `__cf_email__`**, which is the one check that sees what
+   Cloudflare serves.
+
+### Consequences (added)
+- `hello@monsterpaws.org` in the footer is readable to address scrapers. It forwards to Gmail, whose spam
+  filtering is the defence now. Shelters' emails were already public on RescueGroups.
+- Googlebot's renderer filed 687 of the 868 reports. Pages it renders now hydrate, so it sees the page as
+  served.

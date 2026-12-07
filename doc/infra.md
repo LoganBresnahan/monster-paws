@@ -525,6 +525,13 @@ ssh root@$IP 'sed -i "s/^#\?PasswordAuthentication.*/PasswordAuthentication no/;
 #   cards = viral loop; R2 zero egress makes it free). Leaked-credentials
 #   detection off until donor accounts exist — and prefer passwordless
 #   (magic links/OAuth) at that point, which moots it permanently.
+# - Email Address Obfuscation OFF since 2026-12-07 (oplog 0041, ADR-0015 as
+#   amended 2026-12-07, later): it rewrote every email in our HTML into an
+#   anchor, which linkified shelters' descriptions and broke React's hydration
+#   on most animal pages. Never turn it back on, and never turn on anything else
+#   that edits HTML at the edge (Rocket Loader, HTML minification): the page
+#   React hydrates must be the page we sent. Web Analytics stays on, as a
+#   script Cloudflare adds outside React's tree.
 
 # 7. First deploy, on the droplet
 ssh root@$IP 'git clone <repo-url> monsterpaws && cd monsterpaws &&

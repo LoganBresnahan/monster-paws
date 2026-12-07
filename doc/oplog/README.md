@@ -50,6 +50,7 @@ is an ADR; the daily numbers brief is `doc/ops/` (ADR-0010 as amended).
 | [0038](0038-remove-env-before-0035.md) | Remove `.env.before-0035` from the droplet, only if it matches the live `.env` apart from `IMAGE_TAG` — matched and removed; `.env.before-0001` found, left for Logan | run | 2026-11-15 |
 | [0039](0039-purge-save-the-satos-fraud.md) | Purge Save the Satos' 33 fake listings and the hijacked versions of its real ones, on RescueGroups' fraud notice (ADR-0038) — 77 events, 46 payloads and 33 animals deleted, and RescueGroups told | run | 2026-12-07 |
 | [0040](0040-deploy-faster-animals.md) | Deploy `637a2c0`: `/animals` without counting every animal on every visit, and the home button's "Fetching animals…" (ADR-0015 as amended 2026-12-07) — rolled in 12.3 s with 180 probes and no 5xx, `/animals` 0.23–0.49 s from 6.5–19 s | run | 2026-12-07 |
+| [0041](0041-email-obfuscation-off-and-deploy-next-16-5-1.md) | Cloudflare's Email Address Obfuscation off, and deploy `491373e`: Next.js 16.5.1, the audit fixes, two console warnings (ADR-0015 as amended 2026-12-07, later) | planned | — |
 
 ## Entry format
 
