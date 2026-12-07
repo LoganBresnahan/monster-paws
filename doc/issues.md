@@ -50,14 +50,13 @@ is the record, and a file of ticked boxes stops being read.
 
 ## UI
 
-- **`/animals` takes 6.5–19 s to answer in production, while a detail page takes 0.4 s.** Timed from outside
-  on 2026-12-07. `loadFacetGrid` alone ran 7.9 s under `EXPLAIN ANALYZE` on production. It checks visibility for
-  each of the 54,618 visible animals with a primary-key lookup into `animals`: 133,989 rows and 297 MB, every one
-  `status = available` because a disappearance lives on its identity. Shared buffers are 189 MB, so 8,930 of
-  those heap pages came from disk. A plain visit runs it twice: once only to learn whether any sponsorable
-  animal is visible, and once for the filters. A scoped visit runs it three times. The 30 ms in the page's
-  comment was measured on the dev box. Since 2026-12-07 the home button says "Fetching animals…" while it waits
-  (uncommitted). That hides the wait and fixes nothing. The fix waits on Logan.
+- **Animal pages throw React's hydration error #418 on most visits.** Better Stack holds 868 browser reports
+  of "Minified React error #418" (`args[]=text`) between 2026-11-09 and 2026-12-07, and 862 of them come from
+  `/animals/<id>`. Grouped with `scripts/betterstack-sql.sh` on 2026-12-07. The text a detail page renders on
+  the server differs from what the browser renders, and React then re-renders on the client. A date or a
+  relative time printed in the visitor's time zone is the usual cause, but none was read. The same month also
+  holds 190 "Event `Event` (type=error) captured as exception" reports from 2026-11-22 to 11-25, and two React
+  #412s. Found reading `error-report-counts.mjs` for oplog 0040.
 
 - **`/animals/[id]`'s `revalidate = 3600` does nothing.** The route has no
   `generateStaticParams`, so the build lists it as `ƒ`, and production answers

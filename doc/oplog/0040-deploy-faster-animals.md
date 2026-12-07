@@ -1,7 +1,7 @@
 # 0040: Deploy `637a2c0`: `/animals` without counting every animal on every visit, and the home button's "Fetching animals…"
 
-Status: planned
-Planned: 2026-12-07 · Run: —
+Status: run
+Planned: 2026-12-07 · Run: 2026-12-07 16:13 – 16:18 UTC
 Why: ADR-0015 as amended 2026-12-07. Logan: "do the two small fixes, commit and deploy as you see fit".
 `/animals` took 6.5–19 s, measured from outside on 2026-12-07, and `loadFacetGrid` ran 7.9 s under `EXPLAIN
 ANALYZE` on production.
@@ -17,7 +17,8 @@ keeps running from `~/monsterpaws-art-e05447a`: nothing it runs changed, and `SH
 ## Prerequisites
 - [x] The ship bar on `637a2c0`: vitest twice, typecheck clean, and `npm run e2e`, which builds and serves the
       production build. 1013/1013 twice, typecheck clean, e2e 60/60 (2.5 min)
-- [ ] CI green on `637a2c0`, with both images and the source maps published
+- [x] CI green on `637a2c0`, with both images and the source maps published: run 47862182109, verify, images and
+      sourcemaps all success
 - [x] `pass` unlocked
 - [x] Not within an hour of 07:00 or 08:30 UTC, and no roll in progress
 
@@ -87,5 +88,47 @@ Verify: no `fatal`, no `facet grid refresh failed`, and no new error report sinc
 Rollback: step 3's, on a new report that names this deploy.
 
 ## Run
+**Before the entry.** The first ship bar, on `b56ee6d`, failed one test twice:
+- `tests/keepsake.test.ts`, "tells a page the sweep's own answer", 1012/1013.
+- Its grant date of 2026-12-01 had passed, so it would have failed CI too. `637a2c0` pins the gift's start
+  date.
+- The second ship bar was green.
+- The first `npm run e2e` stopped in `next build` with Next's `SecurityFatalError` upgrade notice. The retry
+  built and passed. `npm audit` lists moderate advisories for `next` 16.0.0–16.4.4, fixed in 16.5.1. That's
+  not this entry's change.
+
+**Step 1, 16:13:57 UTC.** `IMAGE_TAG=a9338201cc5077bc39dd3ad3edf9776fc1ea99f2`, and the checkout was at
+`124bdb3`. App and worker had been up 4 weeks on `a933820`. 8.0 GB free (68%). Health 200 on `a933820`.
+
+**Step 2, 16:14:13–16:15:10 UTC.** Fast-forwarded to `f34425e`. App and worker were pulled at `637a2c0`. 19
+migrations. All three containers still ran the old images.
+
+**Step 3, 16:15:33–16:15:47 UTC.** `up -d app worker` took 12.3 s. All 180 probes answered `404`, the slowest
+in 10.7 s. Health 200 on `637a2c0`, uptime 72 s.
+
+**Step 4, 16:17:06 UTC.** C.A.R.E. `108801`, Spencer `35652`, another shelter `133981`:
+
+    / 200 0.16s
+    /animals 200 0.45s
+    /animals?species=dog 200 0.32s
+    /animals/108801 200 0.22s
+    /animals/108801/sponsor 200 0.40s
+    /animals/35652/sponsor 200 0.43s
+    /animals/133981 200 0.35s
+    /animals/127963 404 0.31s
+    another shelter's sponsor 404
+    /animals 0.39s, 0.23s, 0.29s, 0.30s, 0.49s
+
+That is 0.23–0.49 s, against 6.5–19 s before. The home page held "Fetching animals" once.
+
+**Step 5, 16:17:21 UTC.**
+- No `fatal`, `error` or `facet grid` line in 15 minutes of app and worker logs.
+- The worker logged its usual `INGEST_POLL_SCHEDULE=off` line.
+- `error-report-counts.mjs now-1h now` returned no rows.
+
+The 30-day count did show 1,061 browser reports from the app since 2026-11-09. They aren't this deploy's:
+868 are React error #418, a hydration mismatch, 862 of them on animal detail pages (`doc/issues.md`, UI).
 
 ## Follow-ups
+- The `next` 16.5.1 security update, in its own entry, as oplogs 0002 and 0003 were.
+- Old images on the droplet: `a933820` stays for rollback, and five older pairs could go in an 0031-style entry.
