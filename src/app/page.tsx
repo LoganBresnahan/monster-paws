@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CREW, PAINTING } from "@/ui/crew";
 import { Lightbox } from "@/ui/lightbox";
+import { PendingLabel } from "@/ui/pending-label";
 
 // Ducky is a founder's pet who is already home: every step is an illustration,
 // never a real listing, donation or attested care event (DIRECTION.md, bright lines).
@@ -74,7 +75,7 @@ export default function Home() {
           href="/animals"
           className="inline-block rounded-cuddly bg-leaf px-8 py-4 text-lg font-bold text-white shadow-lg transition-colors hover:bg-leaf-deep"
         >
-          See adoptable animals
+          <PendingLabel idle="See adoptable animals" busy="Fetching animals…" />
         </Link>
         <Link
           href="/demo"

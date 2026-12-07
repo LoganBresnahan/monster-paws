@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import BrowsePage from "@/app/animals/page";
+import { facetGridCache } from "@/core/browse";
 import { closeDb, type Db } from "@/db/client";
 import { animalIdentities, animals, shelterNonprofits } from "@/db/schema";
 import { SKIP_DB_TESTS, TEST_DATABASE_URL, testDb, truncateCorpus, truncateDonor } from "./support/db";
@@ -54,6 +55,8 @@ describe.skipIf(SKIP_DB_TESTS)("/animals, rendered (ADR-0015 as amended 2026-11-
   });
 
   beforeEach(async () => {
+    // Each case reseeds the corpus, and the menus' counts are cached for minutes (ADR-0015 as amended 2026-12-07).
+    facetGridCache.clear();
     await truncateCorpus(db);
     await truncateDonor(db);
     vi.stubEnv("EVERYORG_ENV", "production");

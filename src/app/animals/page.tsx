@@ -3,10 +3,11 @@ import Link from "next/link";
 import {
   BROWSE_PAGE_SIZE,
   STATE_CODE,
+  anyVisible,
+  cachedFacetGrid,
   defaultSort,
   loadBrowsePage,
   loadCardDisplay,
-  loadFacetGrid,
   loadShelter,
   loadShelterZips,
   NO_SCOPE,
@@ -31,7 +32,7 @@ import { SiteLogo } from "@/ui/site-logo";
 /**
  * The browse page (ADR-0015 decision 5 as amended). Like the detail page it
  * reaches the database only through helpers that compose the ONE visibility
- * predicate — `loadBrowsePage`, `loadFacetGrid`, `loadCardDisplay` — and it
+ * predicate — `loadBrowsePage`, `cachedFacetGrid`, `anyVisible`, `loadCardDisplay` — and it
  * renders a photo only through the licensed display row those helpers picked.
  *
  * No Pet Adoption Tracker pixel here: the API terms owe one on every pet DETAIL
@@ -42,8 +43,8 @@ import { SiteLogo } from "@/ui/site-logo";
 /**
  * Rendered per request, not ISR: filters and the cursor are search params, so
  * there is no finite set of URLs to revalidate — and dynamic is FRESHER than
- * the hour decision 1 buys the detail page, never staler. Measured on the 64k
- * corpus: 0.55 ms for the page query, 30 ms for the facet grid.
+ * the hour decision 1 buys the detail page, never staler. Only the menus' counts
+ * are older, by up to 5 minutes (ADR-0015 as amended 2026-12-07).
  */
 export const revalidate = 0;
 
@@ -124,17 +125,16 @@ export default async function BrowsePage({
   // nothing is offered, and a filter that would open empty isn't taken (ADR-0015 as amended 2026-11-04).
   const donateConfig = donateConfigFromEnv();
   const sponsorable = donateConfig ? await sponsorableShelterIds(db, { ...donateConfig, asOf }) : [];
-  const offerSponsorable =
-    sponsorable.length > 0 && (await loadFacetGrid(db, asOf, undefined, { ...NO_SCOPE, sponsorable })).length > 0;
+  const offerSponsorable = sponsorable.length > 0 && (await anyVisible(db, asOf, { ...NO_SCOPE, sponsorable }));
   const sponsorableOnly = offerSponsorable && one(params.sponsorable) === "1";
   const scope: BrowseScope = { shelter: shelter?.id ?? null, zips, sponsorable: sponsorableOnly ? sponsorable : null };
   const scoped = scope.shelter !== null || scope.zips !== null || sponsorableOnly;
 
-  const grid = await loadFacetGrid(db, asOf, undefined, scope);
+  const grid = await cachedFacetGrid(db, scope);
   // A pick is kept when the whole visible set offers it, not only this scope: a
   // dog search that narrows to a zip with no dogs shows "none near you", never
   // silently every animal nearby.
-  const filters = filtersFrom(params, scoped ? await loadFacetGrid(db, asOf) : grid);
+  const filters = filtersFrom(params, scoped ? await cachedFacetGrid(db) : grid);
   const unsorted = {
     ...filters,
     // Kept when we can't place it, or the form believes it's on a filtered list while this renders the plain one.

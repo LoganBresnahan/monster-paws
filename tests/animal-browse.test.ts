@@ -5,6 +5,7 @@ import {
   BROWSE_PAGE_SIZE,
   NO_FILTERS,
   NO_SCOPE,
+  anyVisible,
   encodeCursor,
   facetOptions,
   loadBrowsePage,
@@ -429,6 +430,27 @@ describe.skipIf(SKIP_DB_TESTS)("ADR-0015 browse page", () => {
       await seedGroups(1, 1);
       const page = await loadBrowsePage(db, NO_FILTERS, null, NOW, [], "newest", { ...NO_SCOPE, sponsorable: [] }, [], []);
       expect(page.animals).toEqual([]);
+    });
+
+    it("anyVisible answers what the grid's length would, without counting (ADR-0015 as amended 2026-12-07)", async () => {
+      await seedGroups(2, 3);
+      const STALE = "rescuegroups:org:3";
+      await seed([{ name: "Gone", listedAt: daysBefore(40), shelter: STALE, lastSeenAt: daysBefore(30), externalId: "rg-stale" }]);
+      const scopes: BrowseScope[] = [
+        NO_SCOPE,
+        { ...NO_SCOPE, sponsorable: [OPEN] },
+        { ...NO_SCOPE, sponsorable: [STALE] },
+        { ...NO_SCOPE, sponsorable: [] },
+        { ...NO_SCOPE, shelter: OTHER },
+        { ...NO_SCOPE, shelter: STALE },
+      ];
+      const answers = [];
+      for (const scope of scopes) {
+        const any = await anyVisible(db, NOW, scope, []);
+        expect(any).toBe((await loadFacetGrid(db, NOW, [], scope)).length > 0);
+        answers.push(any);
+      }
+      expect(answers).toEqual([true, true, false, false, true, false]);
     });
 
     it("reads a cursor from before the change as a row in the rest", async () => {

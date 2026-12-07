@@ -428,12 +428,18 @@ Browse (`/animals`) is the same predicate, one page at a time.
        │                                    zip limits nothing and says so.
        │                                    ?sponsorable=1 → the shelters from
        │                                    sponsorableShelterIds, taken only when
-       │                                    one lists a visible animal (ADR-0015
-       │                                    as amended 2026-11-04)
+       │                                    one lists a visible animal, which
+       │                                    anyVisible reads as one row (ADR-0015
+       │                                    as amended 2026-11-04, 2026-12-07)
        ▼
-  loadFacetGrid(db, asOf, scope)            one aggregate over the VISIBLE set:
-       │                                    (species, state, age, sex, count),
-       │                                    1,553 cells on the 63k corpus
+  cachedFacetGrid(db, scope)                loadFacetGrid, one aggregate over the
+       │                                    VISIBLE set: (species, state, age,
+       │                                    sex, count), 1,553 cells on the 63k
+       │                                    corpus, 7.9 s on production's
+       │                                    database. Kept per scope for 5 min by
+       │                                    staleWhileRevalidate, refreshed behind
+       │                                    the visitor; the list itself is never
+       │                                    cached (ADR-0015 as amended 2026-12-07)
        ▼
   facetOptions(grid, filters)               src/core/facets.ts, database-free so
        │                                    the filter island runs it too. The

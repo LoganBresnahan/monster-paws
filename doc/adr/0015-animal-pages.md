@@ -875,3 +875,43 @@ sponserable filter". The first two sentences are the amendment above.
 - e2e has no sponsorable shelter, so it pins only the absent case.
   `tests/animals-page.test.ts` renders the real page and query with one, ticked box
   included, which closes the gap the amendment above names.
+
+## Amendment (2026-12-07): the menus' counts are cached for five minutes
+
+`/animals` took 6.5–19 s to answer in production, while a detail page took 0.4 s. Under `EXPLAIN ANALYZE` on
+production, `loadFacetGrid` alone ran 7.9 s. It checks visibility for every visible animal (54,618) against
+`animals`, whose 133,989 rows are all `status = available`, because a disappearance lives on its identity, and
+the database has 189 MB of shared buffers. A plain visit ran it twice, once only to learn whether any
+sponsorable animal was visible. A scoped visit ran it three times. The 30 ms this page's comment cited was
+measured on the dev box. Logan, shown the cause: "do the two small fixes".
+
+### Decisions
+1. **Whether a sponsorable shelter lists a visible animal is `anyVisible`**: one row under the same predicate,
+   never the grid's length.
+2. **The facet grid is cached per scope, per process, for 5 minutes** (`cachedFacetGrid` through
+   `staleWhileRevalidate`, `src/core/stale-cache.ts`). A stale grid answers at once and is refreshed behind
+   the visitor, so only a scope's first request after a start waits. The cache keeps 64 scopes at most.
+3. **Only the counts are cached.** The list, the detail page, "Surprise me" and the Sponsor button stay per
+   request, so a disappearance or a shelter's opt-out still leaves the page at once. A count can be 5 minutes
+   old, plus one refresh. In that window a menu can offer a value that just emptied, which opens "No animals
+   match", or miss one that just arrived.
+4. **The home page's button says "Fetching animals…" while its navigation is pending** (`PendingLabel`, on
+   Next's `useLinkStatus`). Logan: "really needs some kind of loading indicator".
+
+### Consequences (added)
+- After a deploy, the first visitor to each scope still waits for the grid, about 8 s on production's database.
+- The comment above saying a dynamic page is "never staler" now holds for the list only, not for its menus.
+
+### Alternatives (added)
+- **A `loading.tsx` for `/animals`.** Its fallback would also wrap `[id]`, where a stream starts with `200`, so
+  hidden animals would answer a soft 404. And a filter change, which is a new page segment, would swap the
+  filter form for the fallback where today it dims the list.
+- **A larger managed database.** It costs money every month for a query that only changes once a night.
+- **A table of the visible set, written by each poll.** It is a new ingest stage, so it's not a small fix.
+- **Next's `"use cache"`.** It needs Cache Components, which is a migration of the whole app.
+
+### Revisit triggers (added)
+- The first visit after a deploy matters, for example a deploy during a traffic spike. Then warm the cache at
+  start.
+- A visitor is misled by a count that's minutes old.
+- The page's own query turns out to be slow in production.

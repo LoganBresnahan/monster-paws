@@ -3,6 +3,7 @@ import { visibleAnimals } from "@/core/animals";
 import { SHELTER_EXCLUSIONS, type ShelterExclusion } from "@/core/shelters";
 import { pickLicensedDisplay } from "@/core/display";
 import type { Source } from "@/core/sources";
+import { staleWhileRevalidate } from "@/core/stale-cache";
 import type { Db } from "@/db/client";
 import { animalDisplay, animalIdentities, animals } from "@/db/schema";
 import { DEFAULT_SORT, NO_FILTERS, type BrowseFilters, type BrowseSort, type FacetCell } from "@/core/facets";
@@ -419,6 +420,48 @@ export async function loadFacetGrid(
     .where(and(visibleAnimals(asOf, shelterExclusions), notExcluded(exclusions), ...scopeParts(scope))!)
     .groupBy(animals.species, animals.state, animals.ageGroup, animals.sex);
   return rows;
+}
+
+/** Whether the scope holds any animal browse would show: `loadFacetGrid(…).length > 0` without counting every one. */
+export async function anyVisible(
+  db: Db,
+  asOf: Date = new Date(),
+  scope: BrowseScope = NO_SCOPE,
+  exclusions: readonly BrowseExclusion[] = BROWSE_EXCLUSIONS,
+  shelterExclusions: readonly ShelterExclusion[] = SHELTER_EXCLUSIONS,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: animals.id })
+    .from(animals)
+    .where(and(visibleAnimals(asOf, shelterExclusions), notExcluded(exclusions), ...scopeParts(scope))!)
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Module scope is sanctioned here, unlike per-user state: the grid is the same for every visitor, and it is
+ * the cost of /animals in production, 7.9 s on 2026-12-07 (ADR-0015 as amended 2026-12-07). Never cache the
+ * page query beside it: a disappearance must leave the list at once, and a count up to 5 minutes old is the
+ * only staleness that decision allows.
+ */
+export const facetGridCache = staleWhileRevalidate<FacetCell[]>({
+  ttlMs: 5 * 60 * 1000,
+  maxEntries: 64,
+  onRefreshError: (err) => {
+    console.error("[browse] facet grid refresh failed; serving the last one");
+    void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(err));
+  },
+});
+
+/** The scope as a key: ids sorted, so the same scope reached in any order is one entry. */
+function scopeKey(scope: BrowseScope): string {
+  const sorted = (ids: readonly string[] | null) => (ids ? [...ids].sort() : null);
+  return JSON.stringify([scope.shelter, sorted(scope.zips), sorted(scope.sponsorable ?? null)]);
+}
+
+/** `loadFacetGrid` with the default exclusions, through `facetGridCache`: what the page's menus are built from. */
+export function cachedFacetGrid(db: Db, scope: BrowseScope = NO_SCOPE): Promise<FacetCell[]> {
+  return facetGridCache.get(scopeKey(scope), () => loadFacetGrid(db, new Date(), BROWSE_EXCLUSIONS, scope));
 }
 
 /** Every shelter zip the visible set holds (first five characters) — the candidates a radius is measured to. */
