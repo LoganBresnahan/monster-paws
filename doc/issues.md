@@ -50,6 +50,15 @@ is the record, and a file of ticked boxes stops being read.
 
 ## UI
 
+- **`/animals` takes 6.5–19 s to answer in production, while a detail page takes 0.4 s.** Timed from outside
+  on 2026-12-07. `loadFacetGrid` alone ran 7.9 s under `EXPLAIN ANALYZE` on production. It checks visibility for
+  each of the 54,618 visible animals with a primary-key lookup into `animals`: 133,989 rows and 297 MB, every one
+  `status = available` because a disappearance lives on its identity. Shared buffers are 189 MB, so 8,930 of
+  those heap pages came from disk. A plain visit runs it twice: once only to learn whether any sponsorable
+  animal is visible, and once for the filters. A scoped visit runs it three times. The 30 ms in the page's
+  comment was measured on the dev box. Since 2026-12-07 the home button says "Fetching animals…" while it waits
+  (uncommitted). That hides the wait and fixes nothing. The fix waits on Logan.
+
 - **`/animals/[id]`'s `revalidate = 3600` does nothing.** The route has no
   `generateStaticParams`, so the build lists it as `ƒ`, and production answers
   `private, no-cache, no-store` with no cache header from Next: every view
@@ -231,6 +240,13 @@ is the record, and a file of ticked boxes stops being read.
   what ran before the 07:09 drops can't be read. Turning that history on (an
   admin step on Logan's account) would let the next drop be matched against
   it. 0016's follow-up stays the test that settles where the bytes change.
+  The lead held, read 2026-12-07 from `var/nightly/`: from 2026-11-02 to 2026-12-07, every nightly's first
+  attempt that failed exited 255 between 07:09:39 and 07:10:13 UTC, about a second later each day. That is 31
+  nights, 25 of them in the 30 from 11-08, and 11-08's 17:09:45 drop fits too. Only 11-08's 07:27:52 and 12-03's
+  07:32:36 don't. Something hourly at about hh:09:45 on the home path breaks the connection, and the retry
+  succeeds only because its run, 07:15 to about 07:38, ends before 08:09. Each such night opens and closes a
+  Better Stack incident. Moving the 07:00 start to after the minute would likely dodge it. Finding the hourly
+  thing is the fix.
 
 - **One bad page still costs a whole attempt, and the log cannot say why.**
   The nightly now retries the whole run, and the proxy no longer cuts a
@@ -287,6 +303,32 @@ is the record, and a file of ticked boxes stops being read.
   container limit, four threads, VM memory watched from a second shell.
 
 ## Compliance
+
+- **Save the Satos' hijacked RescueGroups login put 33 fake listings on our site for about two days, each
+  linking the shelter's site to the scammer's Google Form.** RescueGroups wrote to hello@ on 2026-12-05 at
+  17:29 UTC. It landed in Gmail's Updates tab and was read 2026-12-07. Between Dec 3 and 4 someone took over an
+  admin login for organization 10580 (Jefferson, NJ). They posted 33 fake listings that asked adopters for
+  deposits through Google Forms, and changed the org's email, phone, website and Facebook fields. At least one
+  adopter lost money. RescueGroups asks three things, "today". First, hide the 33 ids and any cached pages,
+  images or search entries. Second, reload the org's records and profile, which also mends two altered real
+  listings, Bailey (22490898) and Max (22751412). Third, delete anything stored that holds the hijacker's email
+  address, phone number or a forms.gle link. Their message names all three. Never copy them into this public
+  repo.
+  Read in production on 2026-12-07, in read-only transactions. The nightly of Dec 4 (07:38 UTC) created 20 of
+  the ids and Dec 5's created 13 more. All 33 were visible until Dec 6's poll marked them disappeared at 07:38
+  UTC, and each rendered `org_url` as the scammer's form. They 404 now. The 11 real Save the Satos animals show
+  the real site. No `animal_display` row anywhere holds the address or phone. No intent, contact or outreach
+  row touches the org.
+  What still holds the hijack: the 33 `animals` rows (`org_url`) and `animal_display` rows (the form link in
+  descriptions), their identities and 66 `event_log` rows, and 46 of the org's 68 `raw_payloads`. Those are the
+  33 fakes plus 13 real animals' Dec 4–5 versions, which embed the hijacked profile. The vault's nightly
+  pg_dumps hold them too, from Dec 4 on, with no expiry. The third ask runs against append-only. ADR-0006's
+  purge exceptions are source-scoped and run only on termination or revocation, so deleting records because
+  a source asks is a new decision, an ADR, and Logan's. Do not purge forms.gle everywhere: 269 display rows
+  from other shelters link real application forms.
+  Two smaller gaps. Caddy keeps no access log, so nobody can count visits to those pages. And nothing held a
+  burst of 33 new listings, with a changed org website, back from the site for even a day. RescueGroups asked
+  for a reply if we can't act today. None is sent yet.
 
 - **`/claim` promises a deletion nothing does.** `src/app/claim/page.tsx:68` says "We remove the pages and delete
   what we derived from your listings", but ADR-0029 §5's opt-out is a `SHELTER_EXCLUSIONS` entry that only hides
