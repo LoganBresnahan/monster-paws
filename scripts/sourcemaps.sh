@@ -29,6 +29,10 @@ case "${1:-}" in
     cp -r .next/static "$out/static"
     cp -r .next/server "$out/server"
     find .next/static -name '*.map' -delete
+    # The served files would still name the deleted maps, and a browser's devtools ask for each one and log a
+    # 404. The exported copies above keep the comment; the error service pairs them by debug ID.
+    find .next/static -type f \( -name '*.js' -o -name '*.css' \) -exec sed -i \
+      -e '/^\/\/# sourceMappingURL=/d' -e 's#/\*\# sourceMappingURL=[^*]*\*/##' {} +
     ;;
   upload)
     dir=${2:?usage: sourcemaps.sh upload <dir>}

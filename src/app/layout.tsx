@@ -12,6 +12,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only /design sets anything in mono, so a preload would send every visitor a font no page they see uses.
+  preload: false,
 });
 
 const TITLE = "Monster Paws";
