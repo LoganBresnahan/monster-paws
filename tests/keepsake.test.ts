@@ -302,6 +302,8 @@ describe.skipIf(SKIP_DB_TESTS)("the keepsake sweep (ADR-0035 decisions 6 and 9)"
     it("tells a page the sweep's own answer on whether this gift paints", async () => {
       await listing();
       const id = await recorded("rescuegroups", "rg-7");
+      // Begun on a fixed day: a gift begun "now" passed the 2026-12-01 grant on that date and failed from then on.
+      await began(id, "2026-10-03");
       expect(await intentPaints(db, id, [])).toBe(false);
       expect(await intentPaints(db, id, granted("2026-01-01"))).toBe(true);
       expect(await intentPaints(db, id, granted("2026-12-01"))).toBe(false);
