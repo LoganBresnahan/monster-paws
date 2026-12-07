@@ -50,14 +50,6 @@ is the record, and a file of ticked boxes stops being read.
 
 ## UI
 
-- **Animal pages throw React's hydration error #418 on most visits.** Better Stack holds 868 browser reports
-  of "Minified React error #418" (`args[]=text`) between 2026-11-09 and 2026-12-07, and 862 of them come from
-  `/animals/<id>`. Grouped with `scripts/betterstack-sql.sh` on 2026-12-07. The text a detail page renders on
-  the server differs from what the browser renders, and React then re-renders on the client. A date or a
-  relative time printed in the visitor's time zone is the usual cause, but none was read. The same month also
-  holds 190 "Event `Event` (type=error) captured as exception" reports from 2026-11-22 to 11-25, and two React
-  #412s. Found reading `error-report-counts.mjs` for oplog 0040.
-
 - **`/animals/[id]`'s `revalidate = 3600` does nothing.** The route has no
   `generateStaticParams`, so the build lists it as `ƒ`, and production answers
   `private, no-cache, no-store` with no cache header from Next: every view

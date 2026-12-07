@@ -1,7 +1,7 @@
 # 0041: Cloudflare's Email Address Obfuscation off, and deploy `491373e`: Next.js 16.5.1, the audit fixes, and two console warnings
 
-Status: planned
-Planned: 2026-12-07 · Run: —
+Status: run
+Planned: 2026-12-07 · Run: 2026-12-07 18:35 – 19:14 UTC
 Why: ADR-0015 as amended 2026-12-07 (later), and npm audit's advisories against `next` 16.0.0–16.4.4. Logan:
 "yeah lets see about fixing errors ... sounds like we should also do some upgrades to next.js and packages? get
 all of that done and deploy".
@@ -151,4 +151,14 @@ migrations. Both still ran `637a2c0`. 5.5 GB free.
 - Four browser reports in the last 30 minutes. These were step 5's own four #418s: two pages in two time
   zones.
 
+**Step 2, by Logan, 19:13:33 UTC.** Logan turned Email Address Obfuscation off in the dashboard: "i've turned it
+off". Read back at 19:13:52 UTC:
+- the API reads `{"value":"off"}`, `modified_on` 19:13:33;
+- `/animals/63199`, `/animals/60338` and `/animals/108801` each count `__cf_email__` 0 and `email-decode` 0;
+- the headless check finds no error on `/animals/63199` or `/animals/60338`, in Central time or UTC. Both had
+  thrown #418 at step 5.
+
 ## Follow-ups
+- None. The `doc/issues.md` entry for #418 is deleted.
+- The "Event" reports were a scraper's blocked font or stylesheet loads on 2026-11-22–25, which no code
+  change reaches.
