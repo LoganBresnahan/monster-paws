@@ -1,7 +1,7 @@
 # 0043: Remove six old image pairs from the droplet, after oplog 0042
 
-Status: planned
-Planned: 2026-12-07 · Run: —
+Status: run
+Planned: 2026-12-07 · Run: 2026-12-07 20:58:43 – 20:59:05 UTC
 Why: oplog 0042 left 4.4 GB free (82%). The droplet holds eight app and worker pairs, and infra.md's Recurring
 ops says to keep the running one and the one before it. Logan: "yeah do the image cleanup afterwards".
 
@@ -46,5 +46,14 @@ Stop if: a kept image is gone. Pull it again before anything else.
 Rollback: `docker pull` the image by its tag. GHCR holds every sha.
 
 ## Run
+**Step 1, 20:58:43–20:59:05 UTC, one SSH session.**
+- Before: 25G, 20G used, 4.4G free, 82%.
+- Six `removed` lines: `637a2c0`, `a933820`, `221b6cd`, `dea83ba`, `83b2bc9` and `0989a18`.
+- After: 25G, 13G used, 12G free, 53%. That's a little under the 13 GB estimated, because the removed images
+  shared layers with the kept ones.
+- Images left: `6bc44e0` and `491373e`, app and worker, plus `postgres:16-alpine`, `caddy:2-alpine`,
+  `rclone/rclone:1.68.2` and `postgres:16.4-alpine`.
+- All three containers are up, app and worker for 4 minutes. Health 200 on `6bc44e0`.
 
 ## Follow-ups
+- None. The next deploy's predecessor goes the same way (infra.md, Recurring ops).
