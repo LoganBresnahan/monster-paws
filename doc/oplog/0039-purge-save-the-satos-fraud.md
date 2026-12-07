@@ -1,7 +1,7 @@
 # 0039: Purge Save the Satos' 33 fake listings and the hijacked versions of its real ones
 
-Status: planned
-Planned: 2026-12-07 · Run: —
+Status: run
+Planned: 2026-12-07 · Run: 2026-12-07 15:51 UTC
 Why: ADR-0038, on RescueGroups' notice of 2026-12-05 (info@rescuegroups.org to hello@, "Urgent: please remove
 fraudulent listings for Save the Satos"). Read in production on 2026-12-07 in read-only transactions:
 - The nightly of Dec 4 took in 20 of the 33 fake ids, and Dec 5's took the other 13.
@@ -13,13 +13,13 @@ fraudulent listings for Save the Satos"). Read in production on 2026-12-07 in re
 Commit deployed: n/a
 
 ## Prerequisites
-- [ ] Logan's word: "purge" (2026-12-07), choosing ADR-0038's option over hiding only
-- [ ] Outside the nightly window and the 08:30 UTC backup: 12-07's log says `== exit 0` at 07:37 UTC
-- [ ] `pass` unlocked, for `doctl`
-- [ ] `HIJACK` set by hand in the shell: a case-insensitive regex built from the address, phone number and
+- [x] Logan's word: "purge" (2026-12-07), choosing ADR-0038's option over hiding only
+- [x] Outside the nightly window and the 08:30 UTC backup: 12-07's log says `== exit 0` at 07:37 UTC
+- [x] `pass` unlocked, for `doctl`
+- [x] `HIJACK` set by hand in the shell: a case-insensitive regex built from the address, phone number and
       form-link host in RescueGroups' message, using `[^0-9]` and `[.]` rather than backslashes. It is never
       written into this file, because ADR-0038 keeps the hijacker's details out of this public repo.
-- [ ] The vault holds the 2026-12-07 pg_dump, which is the pre-purge copy:
+- [x] The vault holds the 2026-12-07 pg_dump, which is the pre-purge copy:
       `rclone_r2 vault lsl r2:monsterpaws-vault/pgdump/` (infra.md, Recurring ops)
 
 ## Steps
@@ -113,6 +113,35 @@ Verify: both fake pages answer 404. The shelter's view still links its real anim
 read from the page's own text). No form link appears.
 
 ## Run
+**Prerequisites, 15:45 UTC.** The vault listed `pgdump/2026-12-07.sql.gz`, 372,513,320 bytes, written at 08:30
+UTC. A read-only check with the same `HIJACK` matched exactly the rows planned:
+- 46 of the org's 68 `raw_payloads`;
+- 33 `animals` rows and 33 `animal_display` rows;
+- all 13 of the pinned versions.
+
+The script was rehearsed on the dev database. As written, it aborted at the first check with all-zero counts.
+With that check off and ending in `ROLLBACK`, it aborted at the last check, so every statement parsed and ran.
+
+**Step 1, 15:51:01–15:51:13 UTC, one SSH session.** The script piped was byte-identical to the rehearsed one
+(`cmp`). The output:
+
+    DELETE 66
+    DELETE 11
+    DELETE 0
+    DELETE 33
+    DELETE 13
+    DELETE 33
+    NOTICE:  purged: {77,46,33,33,33,0,0,0,0}
+    DO
+    COMMIT
+
+**Step 2, 15:52 UTC.** `/animals/127963` and `/animals/130848` answered 404. The shelter's view linked 11
+distinct animals and held no form link.
+
+**Reply, 15:58 UTC.** Sent from Logan's Gmail in RescueGroups' thread. It says what was deleted, that the real
+listings show the corrected details, and that copies remain only in the nightly backups. It also says the fakes
+were visible from Dec 4 to Dec 6, that no donation was made to the shelter's animals through us, and that we
+hotlink photos and so held no images.
 
 ## Follow-ups
-- Reply to RescueGroups that the records are purged (Logan: "reply that we purged").
+- None. Backups keep the rows until deleted for another reason (ADR-0038 decision 4).

@@ -304,32 +304,6 @@ is the record, and a file of ticked boxes stops being read.
 
 ## Compliance
 
-- **Save the Satos' hijacked RescueGroups login put 33 fake listings on our site for about two days, each
-  linking the shelter's site to the scammer's Google Form.** RescueGroups wrote to hello@ on 2026-12-05 at
-  17:29 UTC. It landed in Gmail's Updates tab and was read 2026-12-07. Between Dec 3 and 4 someone took over an
-  admin login for organization 10580 (Jefferson, NJ). They posted 33 fake listings that asked adopters for
-  deposits through Google Forms, and changed the org's email, phone, website and Facebook fields. At least one
-  adopter lost money. RescueGroups asks three things, "today". First, hide the 33 ids and any cached pages,
-  images or search entries. Second, reload the org's records and profile, which also mends two altered real
-  listings, Bailey (22490898) and Max (22751412). Third, delete anything stored that holds the hijacker's email
-  address, phone number or a forms.gle link. Their message names all three. Never copy them into this public
-  repo.
-  Read in production on 2026-12-07, in read-only transactions. The nightly of Dec 4 (07:38 UTC) created 20 of
-  the ids and Dec 5's created 13 more. All 33 were visible until Dec 6's poll marked them disappeared at 07:38
-  UTC, and each rendered `org_url` as the scammer's form. They 404 now. The 11 real Save the Satos animals show
-  the real site. No `animal_display` row anywhere holds the address or phone. No intent, contact or outreach
-  row touches the org.
-  What still holds the hijack: the 33 `animals` rows (`org_url`) and `animal_display` rows (the form link in
-  descriptions), their identities and 66 `event_log` rows, and 46 of the org's 68 `raw_payloads`. Those are the
-  33 fakes plus 13 real animals' Dec 4–5 versions, which embed the hijacked profile. The vault's nightly
-  pg_dumps hold them too, from Dec 4 on, with no expiry. The third ask runs against append-only. ADR-0006's
-  purge exceptions are source-scoped and run only on termination or revocation, so deleting records because
-  a source asks is a new decision, an ADR, and Logan's. Do not purge forms.gle everywhere: 269 display rows
-  from other shelters link real application forms.
-  Two smaller gaps. Caddy keeps no access log, so nobody can count visits to those pages. And nothing held a
-  burst of 33 new listings, with a changed org website, back from the site for even a day. RescueGroups asked
-  for a reply if we can't act today. None is sent yet.
-
 - **`/claim` promises a deletion nothing does.** `src/app/claim/page.tsx:68` says "We remove the pages and delete
   what we derived from your listings", but ADR-0029 §5's opt-out is a `SHELTER_EXCLUSIONS` entry that only hides
   the animals, and no ADR or runbook says what gets deleted. `purgeDisplay` takes a whole source, not one shelter,
