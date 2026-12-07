@@ -28,7 +28,8 @@ What changes:
 ## Prerequisites
 - [x] The ship bar on `491373e`: vitest twice, typecheck clean, and `npm run e2e`: 1013/1013 twice, clean,
       e2e 60/60 (2.4 min)
-- [ ] CI green on `491373e`, with both images and the source maps published
+- [x] CI green on `491373e`, with both images and the source maps published: run 47892420778, all three jobs
+      success
 - [x] `pass` unlocked
 - [x] Not within an hour of 07:00 or 08:30 UTC, and no roll in progress
 
@@ -118,5 +119,36 @@ Verify: no `fatal`, and no new error report since step 4.
 Rollback: step 4's, on a new report that names this deploy.
 
 ## Run
+**Step 1, 18:35:57 UTC.** `IMAGE_TAG=637a2c0701313cfe6a8af77852822422b45e42f3`, and the checkout was at
+`f34425e`. App and worker had been up 2 hours on `637a2c0`. 6.7 GB free. Health 200 on `637a2c0`.
+
+**Step 2, 18:36 UTC: refused, not run.** The session's permission check denied the PATCH as a destructive
+action, so the setting stayed `on`. As the step says, it goes to Logan, for the dashboard or his approval. The
+deploy steps don't depend on it, so they ran first.
+
+**Step 3, 18:49:52–18:50:32 UTC.** Fast-forwarded to `96a1790`. App and worker were pulled at `491373e`. 19
+migrations. Both still ran `637a2c0`. 5.5 GB free.
+
+**Step 4, 18:50:47–18:50:52 UTC.** `up -d app worker` took 4.2 s. All 180 probes answered `404`, the slowest in
+11.0 s. Health 200 on `491373e`, uptime 81 s.
+
+**Step 5, 18:52:21 UTC.** C.A.R.E. `108801`, Spencer `35652`, another shelter `133981`:
+- `/`, `/animals`, both sponsor pages and the other animal answered 200, in 0.30–0.71 s. Another shelter's
+  sponsor page and `/animals/127963` answered 404.
+- `/design` answered 404 too. That is right, because `src/app/design/page.tsx` calls `notFound()` in
+  production. The plan's 200 was wrong.
+- `/animals` answered in 0.31, 0.59 and 0.34 s.
+- The `Link` header preloads one font, `605ce01b664af129-s.p…woff2`. The plan's count saw 2 because each entry
+  names "woff2" twice.
+- All 11 chunks read count 0 for `sourceMappingURL=`.
+- The headless check, Central time and UTC: `/animals/108801` and `/` had no error, and `/animals/63199` and
+  `/animals/60338` still threw #418. That is expected while step 2 waits, and it shows the cause isn't in the
+  code.
+
+**Step 6, 18:54:51 UTC.**
+- App and worker are up 4 minutes on `491373e`.
+- No `fatal` or `error` line, and the worker logged its usual `INGEST_POLL_SCHEDULE=off` line.
+- Four browser reports in the last 30 minutes. These were step 5's own four #418s: two pages in two time
+  zones.
 
 ## Follow-ups
