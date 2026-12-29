@@ -699,6 +699,12 @@ While the worker is down a paid donation waits and nothing is lost: the sweep se
 Each step below is one Bash call, with its own `cd`: a `cd` outside the session's folders doesn't carry to the next call, and a worker started from the main checkout would pick up its `.env`.
 
 0. **Logan** reopens this session, then unlocks `pass` in a WSL terminal: `pass show digitalocean/api-token | wc -c`, which must print more than 0. Its pinentry is curses, so `!` in a session may not be able to ask. The tunnel and the worker read `pass` only when they start.
+   Then, before step 4, the first that touches production, the session does two things. It writes this restart's oplog entry as `planned` and commits it (ADR-0023); oplog 0044 was written after its run because this list didn't say so. And it counts the paintings waiting, in one read-only SSH session, with `--since` set to a little before the box went down:
+
+       IP=$(DIGITALOCEAN_ACCESS_TOKEN=$(pass show digitalocean/api-token | head -n1) doctl compute droplet get monsterpaws --format PublicIPv4 --no-header)
+       ssh root@$IP 'docker logs monsterpaws-worker-1 --since <YYYY-MM-DDTHH:MM:SSZ> > /tmp/sweep.$$ 2>&1 && { grep "\"keepsake.sweep\"" /tmp/sweep.$$ | tail -n 3 | cut -c1-200; echo "log read"; }; rm -f /tmp/sweep.$$'
+
+   The last line's `stalled` is the count. The sweep logs only when it has something to say, so `log read` alone means none was waiting, and no `log read` means the log wasn't read.
 1. `cd ~/monsterpaws && npm run db:up`. Verify: `docker ps` shows both up. The sessions' tests and the dev site need them; production doesn't.
 2. `/gpu-health`: read-only apart from the smoke, and it reads the crash that caused the restart, if there was one.
 3. Nothing is already running, the hosts line held, and which export to use. That's the one the worker last ran from (`var/art-worker-export`), so a restart doesn't quietly put new code on production's paintings. A new export of topdog's tip is made only when there is none or `SHELTERS` has changed, because the worker reads the shelters from its own code and publish refuses otherwise; say so if you make one, because it hasn't painted yet. Its `node_modules` is its own, so no chat's worktree can change it. Give this call a long timeout for `npm ci`:
