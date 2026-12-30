@@ -54,7 +54,7 @@ is an ADR; the daily numbers brief is `doc/ops/` (ADR-0010 as amended).
 | [0042](0042-deploy-zip-index-and-paging-indicator.md) | Deploy `6bc44e0`: the zip radius's index (migration 0019) and cached zip list, and the paging buttons' "Fetching…" (ADR-0015 as amended 2026-12-07, third) — zip pages 0.3–1.1 s from 12–25 s, next pages about 0.3 s | run | 2026-12-07 |
 | [0043](0043-remove-old-images-after-0042.md) | Remove six old image pairs from the droplet, keeping `6bc44e0` and `491373e` — 12 GB free, from 4.4 GB | run | 2026-12-07 |
 | [0044](0044-art-worker-back-after-memory-restart.md) | The art worker and its tunnel back up, after WSL ran out of memory and Logan restarted the box on 2026-12-29 — down 1 h 10 min, up at 17:01 UTC, and no painting was waiting; written after the run | run | 2026-12-29 |
-| [0045](0045-art-worker-back-after-disk-compaction.md) | The art worker and its tunnel back up, after Logan restarted WSL on 2026-12-30 to compact its virtual disk | planned | — |
+| [0045](0045-art-worker-back-after-disk-compaction.md) | The art worker and its tunnel back up, after Logan restarted WSL on 2026-12-30 to compact its virtual disk — down 25 min, up at 15:47 UTC, and no painting was waiting | run | 2026-12-30 |
 
 ## Entry format
 
